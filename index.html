@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="1800" />
+  <title>India IPO & GMP Intelligence Dashboard</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(17, 24, 39, 0.85);
+      --surface-hover: rgba(30, 41, 59, 0.9);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(129, 140, 248, 0.15), transparent 38%),
+        var(--bg);
+      padding: 28px 18px 48px;
+    }
+    .wrap { max-width: 1340px; margin: 0 auto; }
+    .hero {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding: 22px 26px; border-radius: 20px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.9));
+      border: 1px solid var(--border); backdrop-filter: blur(12px); margin-bottom: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .hero h1 {
+      margin: 0; font-size: clamp(1.4rem, 2.5vw, 2rem);
+      background: linear-gradient(90deg, #ffffff, #7dd3fc, #c4b5fd);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .gemini-top-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px;
+      border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 0.92rem;
+      color: #090d16; background: linear-gradient(135deg, #7dd3fc, #a5b4fc);
+      box-shadow: 0 8px 24px rgba(125, 211, 252, 0.25); transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .gemini-top-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    .grid-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px 20px; backdrop-filter: blur(10px);
+    }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-num { font-size: 1.75rem; font-weight: 700; margin-top: 6px; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;
+      align-items: center; margin-bottom: 16px;
+    }
+    .search-box {
+      flex: 1 1 260px; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 0.95rem; outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.85rem;
+      font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip.active, .chip:hover { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+
+    .card-table {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; overflow-x: auto; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    th {
+      padding: 14px 16px; text-align: left; font-size: 0.78rem; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
+    }
+    th:hover { color: var(--text); }
+    td { padding: 14px 16px; border-bottom: 1px solid rgba(148, 163, 184, 0.08); font-size: 0.9rem; vertical-align: middle; }
+    tbody tr:hover { background: var(--surface-hover); }
+    .ipo-title { font-weight: 650; color: var(--text); font-size: 0.95rem; }
+    .ipo-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .date-range { font-size: 0.85rem; color: #cbd5e1; }
+    .fw-600 { font-weight: 600; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neutral { color: var(--muted); }
+    .pill-pct {
+      display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 6px;
+      font-size: 0.76rem; font-weight: 600; background: rgba(148, 163, 184, 0.12);
+    }
+    .badge {
+      display: inline-block; padding: 5px 11px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 650; white-space: nowrap;
+    }
+    .badge-green { background: rgba(52, 211, 153, 0.16); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .badge-amber { background: rgba(251, 191, 36, 0.16); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .badge-red { background: rgba(248, 113, 113, 0.16); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.35); }
+
+    .gemini-btn {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(129, 140, 248, 0.45);
+      background: rgba(129, 140, 248, 0.15); color: #c7d2fe; font-weight: 600;
+      font-size: 0.8rem; cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+    }
+    .gemini-btn:hover { background: rgba(129, 140, 248, 0.3); color: #ffffff; transform: translateY(-1px); }
+
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 999;
+      background: #1e293b; color: #f8fafc; border: 1px solid #38bdf8;
+      padding: 12px 18px; border-radius: 12px; font-size: 0.88rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+    footer {
+      margin-top: 24px; color: var(--muted); font-size: 0.82rem;
+      text-align: center; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Indian IPO &amp; GMP Intelligence</h1>
+        <p>Live auto-refreshed tracker &bull; Last synced: <strong>17 Dec 2026, 02:43 PM IST</strong></p>
+      </div>
+      <a class="gemini-top-btn" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">
+        ✦ Open Gemini Chat
+      </a>
+    </section>
+
+    <section class="grid-kpis">
+      <div class="kpi">
+        <div class="kpi-label">Tracked IPOs</div>
+        <div class="kpi-num">42</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Nifty 50 (1M Move)</div>
+        <div class="kpi-num pos">+1.06%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Consider Signals</div>
+        <div class="kpi-num pos">0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Watch QIB</div>
+        <div class="kpi-num" style="color: var(--amber);">0</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input type="search" id="searchInput" class="search-box" placeholder="Search company name or dates..." oninput="applyFilters()" />
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-filter="all" onclick="setFilter('all', this)">All</button>
+        <button class="chip" data-filter="consider" onclick="setFilter('consider', this)">Consider</button>
+        <button class="chip" data-filter="watch" onclick="setFilter('watch', this)">Watch QIB</button>
+        <button class="chip" data-filter="avoid" onclick="setFilter('avoid', this)">Avoid / Risky</button>
+      </div>
+    </section>
+
+    <section class="card-table">
+      <table id="ipoTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable(0)">Company ↕</th>
+            <th onclick="sortTable(1)">Issue Price ↕</th>
+            <th onclick="sortTable(2)">Live GMP ↕</th>
+            <th onclick="sortTable(3)">Est. Listing ↕</th>
+            <th onclick="sortTable(4)">Subscription ↕</th>
+            <th onclick="sortTable(5)">Window ↕</th>
+            <th onclick="sortTable(6)">Verdict ↕</th>
+            <th>AI Research</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Transline Technologies IPOU</div>
+          <div class="ipo-meta">Size: - &bull; List: -</div>
+        </td>
+        <td data-sort="0.0">0</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="0.0" class="fw-600">-</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">- → -</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Transline Technologies IPOU. Issue Price: 0, Live GMP: - (0.0%), Estimated Listing: -, Subscription: -, Dates: - to - (Listing: -), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Maharaja Polyfab BSE SMEU</div>
+          <div class="ipo-meta">Size: ₹47.47 Cr &bull; List: 30-Dec</div>
+        </td>
+        <td data-sort="84.0">₹84</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="84.0" class="fw-600">₹84</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">22-Dec → 24-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Maharaja Polyfab BSE SMEU. Issue Price: ₹84, Live GMP: - (0.0%), Estimated Listing: ₹84, Subscription: -, Dates: 22-Dec to 24-Dec (Listing: 30-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Krishna Buildspace IPOU</div>
+          <div class="ipo-meta">Size: ₹134.64 Cr &bull; List: 30-Dec</div>
+        </td>
+        <td data-sort="136.0">₹136</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="136.0" class="fw-600">₹136</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">22-Dec → 24-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Krishna Buildspace IPOU. Issue Price: ₹136, Live GMP: - (0.0%), Estimated Listing: ₹136, Subscription: -, Dates: 22-Dec to 24-Dec (Listing: 30-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Sagar Defence Engineering IPOU</div>
+          <div class="ipo-meta">Size: ₹3409.29 Cr &bull; List: 30-Dec</div>
+        </td>
+        <td data-sort="98.0">₹98</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="98.0" class="fw-600">₹98</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">22-Dec → 24-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Sagar Defence Engineering IPOU. Issue Price: ₹98, Live GMP: - (0.0%), Estimated Listing: ₹98, Subscription: -, Dates: 22-Dec to 24-Dec (Listing: 30-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Supreet Chemicals IPOU</div>
+          <div class="ipo-meta">Size: ₹400.00 Cr &bull; List: 30-Dec</div>
+        </td>
+        <td data-sort="142.0">₹142</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="142.0" class="fw-600">₹142</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">22-Dec → 24-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Supreet Chemicals IPOU. Issue Price: ₹142, Live GMP: - (0.0%), Estimated Listing: ₹142, Subscription: -, Dates: 22-Dec to 24-Dec (Listing: 30-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Ecofuel Systems India NSE SMEU</div>
+          <div class="ipo-meta">Size: ₹64.83 Cr &bull; List: 29-Dec</div>
+        </td>
+        <td data-sort="108.0">₹108</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="108.0" class="fw-600">₹108</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">21-Dec → 23-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Ecofuel Systems India NSE SMEU. Issue Price: ₹108, Live GMP: - (0.0%), Estimated Listing: ₹108, Subscription: -, Dates: 21-Dec to 23-Dec (Listing: 29-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Neptune Holidays BSE SMEU</div>
+          <div class="ipo-meta">Size: ₹33.18 Cr &bull; List: 29-Dec</div>
+        </td>
+        <td data-sort="72.0">₹72</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="72.0" class="fw-600">₹72</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">21-Dec → 23-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Neptune Holidays BSE SMEU. Issue Price: ₹72, Live GMP: - (0.0%), Estimated Listing: ₹72, Subscription: -, Dates: 21-Dec to 23-Dec (Listing: 29-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Apar Advertisers BSE SMEU</div>
+          <div class="ipo-meta">Size: ₹18.80 Cr &bull; List: 28-Dec</div>
+        </td>
+        <td data-sort="75.0">₹75</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="75.0" class="fw-600">₹75</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">18-Dec → 22-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Apar Advertisers BSE SMEU. Issue Price: ₹75, Live GMP: - (0.0%), Estimated Listing: ₹75, Subscription: -, Dates: 18-Dec to 22-Dec (Listing: 28-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">NDR InvIT Trust InvIT IPOU</div>
+          <div class="ipo-meta">Size: ₹750.00 Cr &bull; List: 31-Dec</div>
+        </td>
+        <td data-sort="145.0">₹145</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="145.0" class="fw-600">₹145</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">18-Dec → 22-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for NDR InvIT Trust InvIT IPOU. Issue Price: ₹145, Live GMP: - (0.0%), Estimated Listing: ₹145, Subscription: -, Dates: 18-Dec to 22-Dec (Listing: 31-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Anjali Labtech IPOU</div>
+          <div class="ipo-meta">Size: ₹1100.00 Cr &bull; List: 28-Dec</div>
+        </td>
+        <td data-sort="539.0">₹539</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="539.0" class="fw-600">₹539</td>
+        <td data-sort="0.0">-</td>
+        <td>
+          <div class="date-range">18-Dec → 22-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Anjali Labtech IPOU. Issue Price: ₹539, Live GMP: - (0.0%), Estimated Listing: ₹539, Subscription: -, Dates: 18-Dec to 22-Dec (Listing: 28-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Carlsberg India IPOO</div>
+          <div class="ipo-meta">Size: ₹3672.80 Cr &bull; List: 24-Dec</div>
+        </td>
+        <td data-sort="425.0">₹425</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="425.0" class="fw-600">₹425</td>
+        <td data-sort="0.43">0.43x</td>
+        <td>
+          <div class="date-range">17-Dec → 21-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Carlsberg India IPOO. Issue Price: ₹425, Live GMP: - (0.0%), Estimated Listing: ₹425, Subscription: 0.43x, Dates: 17-Dec to 21-Dec (Listing: 24-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Hotel Polo Towers IPOO</div>
+          <div class="ipo-meta">Size: ₹418.00 Cr &bull; List: 24-Dec</div>
+        </td>
+        <td data-sort="268.0">₹268</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="268.0" class="fw-600">₹268</td>
+        <td data-sort="0.05">0.05x</td>
+        <td>
+          <div class="date-range">17-Dec → 21-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Hotel Polo Towers IPOO. Issue Price: ₹268, Live GMP: - (0.0%), Estimated Listing: ₹268, Subscription: 0.05x, Dates: 17-Dec to 21-Dec (Listing: 24-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Harit Industries NSE SMEO</div>
+          <div class="ipo-meta">Size: ₹70.00 Cr &bull; List: 24-Dec</div>
+        </td>
+        <td data-sort="120.0">₹120</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="120.0" class="fw-600">₹120</td>
+        <td data-sort="0.68">0.68x</td>
+        <td>
+          <div class="date-range">17-Dec → 21-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Harit Industries NSE SMEO. Issue Price: ₹120, Live GMP: - (0.0%), Estimated Listing: ₹120, Subscription: 0.68x, Dates: 17-Dec to 21-Dec (Listing: 24-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Ujin Pharma IPOO</div>
+          <div class="ipo-meta">Size: ₹293.02 Cr &bull; List: 24-Dec</div>
+        </td>
+        <td data-sort="153.0">₹153</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="153.0" class="fw-600">₹153</td>
+        <td data-sort="0.26">0.26x</td>
+        <td>
+          <div class="date-range">17-Dec → 21-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Ujin Pharma IPOO. Issue Price: ₹153, Live GMP: - (0.0%), Estimated Listing: ₹153, Subscription: 0.26x, Dates: 17-Dec to 21-Dec (Listing: 24-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Appl Containers IPOO</div>
+          <div class="ipo-meta">Size: ₹306.72 Cr &bull; List: 24-Dec</div>
+        </td>
+        <td data-sort="819.0">₹819</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="819.0" class="fw-600">₹819</td>
+        <td data-sort="1.15">1.15x</td>
+        <td>
+          <div class="date-range">17-Dec → 21-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Appl Containers IPOO. Issue Price: ₹819, Live GMP: - (0.0%), Estimated Listing: ₹819, Subscription: 1.15x, Dates: 17-Dec to 21-Dec (Listing: 24-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Name</div>
+          <div class="ipo-meta">Size: IPO Size &bull; List: Listing</div>
+        </td>
+        <td data-sort="0.0">Price (₹)</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="0.0" class="fw-600">-</td>
+        <td data-sort="0.0">Sub</td>
+        <td>
+          <div class="date-range">Open → Close</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Name. Issue Price: Price (₹), Live GMP: - (0.0%), Estimated Listing: -, Subscription: Sub, Dates: Open to Close (Listing: Listing), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Sillverton Industries IPOO</div>
+          <div class="ipo-meta">Size: ₹425.00 Cr &bull; List: 23-Dec</div>
+        </td>
+        <td data-sort="72.0">₹72</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="72.0" class="fw-600">₹72</td>
+        <td data-sort="1.68">1.68x</td>
+        <td>
+          <div class="date-range">16-Dec → 18-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Sillverton Industries IPOO. Issue Price: ₹72, Live GMP: - (0.0%), Estimated Listing: ₹72, Subscription: 1.68x, Dates: 16-Dec to 18-Dec (Listing: 23-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Svatantra Microfin IPOO</div>
+          <div class="ipo-meta">Size: ₹2115.00 Cr &bull; List: 23-Dec</div>
+        </td>
+        <td data-sort="110.0">₹110</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="110.0" class="fw-600">₹110</td>
+        <td data-sort="0.46">0.46x</td>
+        <td>
+          <div class="date-range">16-Dec → 18-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Svatantra Microfin IPOO. Issue Price: ₹110, Live GMP: - (0.0%), Estimated Listing: ₹110, Subscription: 0.46x, Dates: 16-Dec to 18-Dec (Listing: 23-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Meta Tech Ventures BSE SMECT</div>
+          <div class="ipo-meta">Size: ₹16.18 Cr &bull; List: 22-Dec</div>
+        </td>
+        <td data-sort="77.0">₹77</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="77.0" class="fw-600">₹77</td>
+        <td data-sort="28.53">28.53x</td>
+        <td>
+          <div class="date-range">15-Dec → 17-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Meta Tech Ventures BSE SMECT. Issue Price: ₹77, Live GMP: - (0.0%), Estimated Listing: ₹77, Subscription: 28.53x, Dates: 15-Dec to 17-Dec (Listing: 22-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Dasra Healthcare NSE SMECT</div>
+          <div class="ipo-meta">Size: ₹72.75 Cr &bull; List: 22-Dec</div>
+        </td>
+        <td data-sort="194.0">₹194</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="194.0" class="fw-600">₹194</td>
+        <td data-sort="1.42">1.42x</td>
+        <td>
+          <div class="date-range">15-Dec → 17-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Dasra Healthcare NSE SMECT. Issue Price: ₹194, Live GMP: - (0.0%), Estimated Listing: ₹194, Subscription: 1.42x, Dates: 15-Dec to 17-Dec (Listing: 22-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Paptech Corp BSE SMECT</div>
+          <div class="ipo-meta">Size: ₹39.96 Cr &bull; List: 22-Dec</div>
+        </td>
+        <td data-sort="100.0">₹100</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="100.0" class="fw-600">₹100</td>
+        <td data-sort="1.08">1.08x</td>
+        <td>
+          <div class="date-range">15-Dec → 17-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Paptech Corp BSE SMECT. Issue Price: ₹100, Live GMP: - (0.0%), Estimated Listing: ₹100, Subscription: 1.08x, Dates: 15-Dec to 17-Dec (Listing: 22-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Alps Digital Devices NSE SMECT</div>
+          <div class="ipo-meta">Size: ₹56.75 Cr &bull; List: 22-Dec</div>
+        </td>
+        <td data-sort="118.0">₹118</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="118.0" class="fw-600">₹118</td>
+        <td data-sort="2.73">2.73x</td>
+        <td>
+          <div class="date-range">15-Dec → 17-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Alps Digital Devices NSE SMECT. Issue Price: ₹118, Live GMP: - (0.0%), Estimated Listing: ₹118, Subscription: 2.73x, Dates: 15-Dec to 17-Dec (Listing: 22-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Govindah Nutrition BSE SMEC</div>
+          <div class="ipo-meta">Size: ₹72.08 Cr &bull; List: 18-Dec</div>
+        </td>
+        <td data-sort="178.0">₹178</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="178.0" class="fw-600">₹178</td>
+        <td data-sort="2.18">2.18x</td>
+        <td>
+          <div class="date-range">11-Dec → 15-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Govindah Nutrition BSE SMEC. Issue Price: ₹178, Live GMP: - (0.0%), Estimated Listing: ₹178, Subscription: 2.18x, Dates: 11-Dec to 15-Dec (Listing: 18-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Atomberg Technologies IPOCAllotted</div>
+          <div class="ipo-meta">Size: ₹1329.36 Cr &bull; List: 18-Dec</div>
+        </td>
+        <td data-sort="127.0">₹127</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="127.0" class="fw-600">₹127</td>
+        <td data-sort="132.64">132.64x</td>
+        <td>
+          <div class="date-range">11-Dec → 15-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Atomberg Technologies IPOCAllotted. Issue Price: ₹127, Live GMP: - (0.0%), Estimated Listing: ₹127, Subscription: 132.64x, Dates: 11-Dec to 15-Dec (Listing: 18-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">OYO IPOC</div>
+          <div class="ipo-meta">Size: ₹3350.00 Cr &bull; List: 18-Dec</div>
+        </td>
+        <td data-sort="13.0">₹13</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="13.0" class="fw-600">₹13</td>
+        <td data-sort="1.89">1.89x</td>
+        <td>
+          <div class="date-range">11-Dec → 15-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for OYO IPOC. Issue Price: ₹13, Live GMP: - (0.0%), Estimated Listing: ₹13, Subscription: 1.89x, Dates: 11-Dec to 15-Dec (Listing: 18-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Sobo Films Holdings BSE SMEC</div>
+          <div class="ipo-meta">Size: ₹27.80 Cr &bull; List: 16-Dec</div>
+        </td>
+        <td data-sort="81.0">₹81</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="81.0" class="fw-600">₹81</td>
+        <td data-sort="1.44">1.44x</td>
+        <td>
+          <div class="date-range">9-Dec → 11-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Sobo Films Holdings BSE SMEC. Issue Price: ₹81, Live GMP: - (0.0%), Estimated Listing: ₹81, Subscription: 1.44x, Dates: 9-Dec to 11-Dec (Listing: 16-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Lalbaba Engineering IPO[email protected] (25.6%)</div>
+          <div class="ipo-meta">Size: ₹967.00 Cr &bull; List: 17-Dec</div>
+        </td>
+        <td data-sort="422.0">₹422</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="422.0" class="fw-600">₹422</td>
+        <td data-sort="66.16">66.16x</td>
+        <td>
+          <div class="date-range">10-Dec → 14-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Lalbaba Engineering IPO[email protected] (25.6%). Issue Price: ₹422, Live GMP: - (0.0%), Estimated Listing: ₹422, Subscription: 66.16x, Dates: 10-Dec to 14-Dec (Listing: 17-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Social Worth Technologies IPO[email protected] (-0.59%)</div>
+          <div class="ipo-meta">Size: ₹1418.39 Cr &bull; List: 17-Dec</div>
+        </td>
+        <td data-sort="179.0">₹179</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="179.0" class="fw-600">₹179</td>
+        <td data-sort="2.85">2.85x</td>
+        <td>
+          <div class="date-range">10-Dec → 14-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Social Worth Technologies IPO[email protected] (-0.59%). Issue Price: ₹179, Live GMP: - (0.0%), Estimated Listing: ₹179, Subscription: 2.85x, Dates: 10-Dec to 14-Dec (Listing: 17-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Aditya Creative Ornaments NSE SME[email protected] (-0.09%)</div>
+          <div class="ipo-meta">Size: ₹55.08 Cr &bull; List: 16-Dec</div>
+        </td>
+        <td data-sort="106.0">₹106</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="106.0" class="fw-600">₹106</td>
+        <td data-sort="1.43">1.43x</td>
+        <td>
+          <div class="date-range">9-Dec → 11-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Aditya Creative Ornaments NSE SME[email protected] (-0.09%). Issue Price: ₹106, Live GMP: - (0.0%), Estimated Listing: ₹106, Subscription: 1.43x, Dates: 9-Dec to 11-Dec (Listing: 16-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Veritas Finance IPO[email protected] (-7.41%)</div>
+          <div class="ipo-meta">Size: ₹1183.57 Cr &bull; List: 16-Dec</div>
+        </td>
+        <td data-sort="351.0">₹351</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="351.0" class="fw-600">₹351</td>
+        <td data-sort="1.1">1.1x</td>
+        <td>
+          <div class="date-range">9-Dec → 11-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Veritas Finance IPO[email protected] (-7.41%). Issue Price: ₹351, Live GMP: - (0.0%), Estimated Listing: ₹351, Subscription: 1.1x, Dates: 9-Dec to 11-Dec (Listing: 16-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">InCred Holdings IPO[email protected] (-0.15%)</div>
+          <div class="ipo-meta">Size: ₹1494.05 Cr &bull; List: 16-Dec</div>
+        </td>
+        <td data-sort="130.0">₹130</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="130.0" class="fw-600">₹130</td>
+        <td data-sort="4.5">4.5x</td>
+        <td>
+          <div class="date-range">9-Dec → 11-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for InCred Holdings IPO[email protected] (-0.15%). Issue Price: ₹130, Live GMP: - (0.0%), Estimated Listing: ₹130, Subscription: 4.5x, Dates: 9-Dec to 11-Dec (Listing: 16-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Name</div>
+          <div class="ipo-meta">Size: IPO Size &bull; List: Listing</div>
+        </td>
+        <td data-sort="0.0">Price (₹)</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="0.0" class="fw-600">-</td>
+        <td data-sort="0.0">Sub</td>
+        <td>
+          <div class="date-range">Open → Close</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Name. Issue Price: Price (₹), Live GMP: - (0.0%), Estimated Listing: -, Subscription: Sub, Dates: Open to Close (Listing: Listing), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Milestone Gears IPO[email protected] (2.25%)</div>
+          <div class="ipo-meta">Size: ₹975.00 Cr &bull; List: 15-Dec</div>
+        </td>
+        <td data-sort="222.0">₹222</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="222.0" class="fw-600">₹222</td>
+        <td data-sort="1.06">1.06x</td>
+        <td>
+          <div class="date-range">8-Dec → 10-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Milestone Gears IPO[email protected] (2.25%). Issue Price: ₹222, Live GMP: - (0.0%), Estimated Listing: ₹222, Subscription: 1.06x, Dates: 8-Dec to 10-Dec (Listing: 15-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Mother Agri Food BSE SME[email protected] (7.14%)</div>
+          <div class="ipo-meta">Size: ₹26.57 Cr &bull; List: 15-Dec</div>
+        </td>
+        <td data-sort="42.0">₹42</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="42.0" class="fw-600">₹42</td>
+        <td data-sort="3.79">3.79x</td>
+        <td>
+          <div class="date-range">8-Dec → 10-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Mother Agri Food BSE SME[email protected] (7.14%). Issue Price: ₹42, Live GMP: - (0.0%), Estimated Listing: ₹42, Subscription: 3.79x, Dates: 8-Dec to 10-Dec (Listing: 15-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Mehta Hitech IPO[email protected] (12.5%)</div>
+          <div class="ipo-meta">Size: ₹153.24 Cr &bull; List: 15-Dec</div>
+        </td>
+        <td data-sort="240.0">₹240</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="240.0" class="fw-600">₹240</td>
+        <td data-sort="83.03">83.03x</td>
+        <td>
+          <div class="date-range">8-Dec → 10-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Mehta Hitech IPO[email protected] (12.5%). Issue Price: ₹240, Live GMP: - (0.0%), Estimated Listing: ₹240, Subscription: 83.03x, Dates: 8-Dec to 10-Dec (Listing: 15-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Gujarat Victory Forging IPO[email protected] (0%)</div>
+          <div class="ipo-meta">Size: ₹281.20 Cr &bull; List: 14-Dec</div>
+        </td>
+        <td data-sort="152.0">₹152</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="152.0" class="fw-600">₹152</td>
+        <td data-sort="2.98">2.98x</td>
+        <td>
+          <div class="date-range">7-Dec → 9-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Gujarat Victory Forging IPO[email protected] (0%). Issue Price: ₹152, Live GMP: - (0.0%), Estimated Listing: ₹152, Subscription: 2.98x, Dates: 7-Dec to 9-Dec (Listing: 14-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Yogiraj Powertech NSE SME[email protected] (0%)</div>
+          <div class="ipo-meta">Size: ₹52.73 Cr &bull; List: 14-Dec</div>
+        </td>
+        <td data-sort="81.0">₹81</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="81.0" class="fw-600">₹81</td>
+        <td data-sort="1.75">1.75x</td>
+        <td>
+          <div class="date-range">7-Dec → 9-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Yogiraj Powertech NSE SME[email protected] (0%). Issue Price: ₹81, Live GMP: - (0.0%), Estimated Listing: ₹81, Subscription: 1.75x, Dates: 7-Dec to 9-Dec (Listing: 14-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Shreyas Fabtech NSE SME[email protected] (14.21%)</div>
+          <div class="ipo-meta">Size: ₹40.40 Cr &bull; List: 14-Dec</div>
+        </td>
+        <td data-sort="70.0">₹70</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="70.0" class="fw-600">₹70</td>
+        <td data-sort="7.69">7.69x</td>
+        <td>
+          <div class="date-range">7-Dec → 9-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Shreyas Fabtech NSE SME[email protected] (14.21%). Issue Price: ₹70, Live GMP: - (0.0%), Estimated Listing: ₹70, Subscription: 7.69x, Dates: 7-Dec to 9-Dec (Listing: 14-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Cloud Interiors BSE SME[email protected] (-4.55%)</div>
+          <div class="ipo-meta">Size: ₹43.03 Cr &bull; List: 14-Dec</div>
+        </td>
+        <td data-sort="66.0">₹66</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="66.0" class="fw-600">₹66</td>
+        <td data-sort="21.14">21.14x</td>
+        <td>
+          <div class="date-range">7-Dec → 9-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Cloud Interiors BSE SME[email protected] (-4.55%). Issue Price: ₹66, Live GMP: - (0.0%), Estimated Listing: ₹66, Subscription: 21.14x, Dates: 7-Dec to 9-Dec (Listing: 14-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Travelstack Tech IPO[email protected] (-0.63%)</div>
+          <div class="ipo-meta">Size: ₹662.65 Cr &bull; List: 11-Dec</div>
+        </td>
+        <td data-sort="175.0">₹175</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="175.0" class="fw-600">₹175</td>
+        <td data-sort="0.96">0.96x</td>
+        <td>
+          <div class="date-range">4-Dec → 8-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Travelstack Tech IPO[email protected] (-0.63%). Issue Price: ₹175, Live GMP: - (0.0%), Estimated Listing: ₹175, Subscription: 0.96x, Dates: 4-Dec to 8-Dec (Listing: 11-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Integris Medtech IPO[email protected] (1.69%)</div>
+          <div class="ipo-meta">Size: ₹1112.60 Cr &bull; List: 11-Dec</div>
+        </td>
+        <td data-sort="473.0">₹473</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="473.0" class="fw-600">₹473</td>
+        <td data-sort="1.97">1.97x</td>
+        <td>
+          <div class="date-range">4-Dec → 8-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Integris Medtech IPO[email protected] (1.69%). Issue Price: ₹473, Live GMP: - (0.0%), Estimated Listing: ₹473, Subscription: 1.97x, Dates: 4-Dec to 8-Dec (Listing: 11-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+      <tr data-verdict="avoid">
+        <td class="name-col">
+          <div class="ipo-title">Tmc Transformers (India) IPO[email protected] (9.03%)</div>
+          <div class="ipo-meta">Size: ₹550.00 Cr &bull; List: 11-Dec</div>
+        </td>
+        <td data-sort="642.0">₹642</td>
+        <td data-sort="0.0">
+          <span class="neutral fw-600">-</span>
+          <span class="pill-pct neutral">+0.0%</span>
+        </td>
+        <td data-sort="642.0" class="fw-600">₹642</td>
+        <td data-sort="3.5">3.5x</td>
+        <td>
+          <div class="date-range">4-Dec → 8-Dec</div>
+        </td>
+        <td><span class="badge badge-red">Avoid / Risky</span></td>
+        <td>
+          <button
+            type="button"
+            class="gemini-btn"
+            data-prompt="Analyze the Indian IPO for Tmc Transformers (India) IPO[email protected] (9.03%). Issue Price: ₹642, Live GMP: - (0.0%), Estimated Listing: ₹642, Subscription: 3.5x, Dates: 4-Dec to 8-Dec (Listing: 11-Dec), Nifty 50 1M: 1.06%. Give me a concise breakdown of: 1) Company profile &amp; business model, 2) Valuation &amp; fundamentals vs sector peers, 3) Key risks &amp; OFS/fresh issue context, and 4) Whether to consider applying for listing gains or long-term."
+            onclick="askGemini(this)"
+            title="Copies IPO details & opens Gemini">
+            ✦ Ask Gemini
+          </button>
+        </td>
+      </tr>
+    
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      GMP is unofficial and unregulated; always verify official exchange subscription figures, RHP/DRHP fundamentals, and your risk tolerance.<br/>
+      Tip: Clicking <strong>✦ Ask Gemini</strong> copies the IPO summary prompt to your clipboard so you can paste it straight into Gemini.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let activeFilter = "all";
+    let sortDir = {};
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 3600);
+    }
+
+    function setFilter(filter, btn) {
+      activeFilter = filter;
+      document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      document.querySelectorAll("#ipoTable tbody tr").forEach(tr => {
+        const matchesFilter = activeFilter === "all" || tr.dataset.verdict === activeFilter;
+        const matchesText = !q || tr.innerText.toLowerCase().includes(q);
+        tr.style.display = (matchesFilter && matchesText) ? "" : "none";
+      });
+    }
+
+    function sortTable(colIdx) {
+      const tbody = document.querySelector("#ipoTable tbody");
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+      const asc = !sortDir[colIdx];
+      sortDir[colIdx] = asc;
+
+      rows.sort((a, b) => {
+        const cellA = a.children[colIdx];
+        const cellB = b.children[colIdx];
+        const numA = parseFloat(cellA.dataset.sort);
+        const numB = parseFloat(cellB.dataset.sort);
+        if (!isNaN(numA) && !isNaN(numB)) {
+          return asc ? numA - numB : numB - numA;
+        }
+        const txtA = cellA.innerText.trim().toLowerCase();
+        const txtB = cellB.innerText.trim().toLowerCase();
+        return asc ? txtA.localeCompare(txtB) : txtB.localeCompare(txtA);
+      });
+
+      rows.forEach(r => tbody.appendChild(r));
+    }
+
+    async function askGemini(btn) {
+      const prompt = btn.getAttribute("data-prompt") || "";
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast("IPO prompt copied! Paste (Ctrl+V / Cmd+V) in Gemini.");
+      } catch (e) {
+        showToast("Opening Gemini — ask about this IPO's company profile & details.");
+      }
+      window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+    }
+  </script>
+</body>
+</html>
